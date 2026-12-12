@@ -324,6 +324,8 @@ ul,ol{list-style:none}
 #big button{position:absolute;top:calc(env(safe-area-inset-top) + 12px);right:16px;font-size:16px;font-weight:700;padding:10px 14px;border-radius:10px;background:#EEF1F6}
 .note{font-size:12px;color:var(--muted);margin:10px 4px 0}
 @media (min-width:700px){#v-map:has(#dpanel:not([hidden])) .maplibregl-ctrl-top-right,#v-map:has(#dpanel:not([hidden])) .locbtn{right:384px}}
+.star{font-style:normal;color:#E0A100;margin-right:3px}
+.recnote{margin:2px 0 10px;font-size:13px;color:var(--muted)}.recnote i{font-style:normal;color:#E0A100}
 </style>
 </head>
 <body>
@@ -589,11 +591,12 @@ function focusPlace(k){
 let area=-1;
 function renderFood(){
   const v=$('#v-food');
-  v.innerHTML=`<div class="top"><div><span class="s">호텔에서 걸어서 · 가격은 2026년 11월 조사 · 정월 영업은 12월에 다시 확인</span><h1>맛집</h1></div></div>
+  v.innerHTML=`<div class="top"><div><span class="s">호텔에서 걸어서 · 정월 영업은 12월에 다시 확인</span><h1>맛집</h1></div></div>
+  <p class="recnote"><i>★</i> 지인이 추천한 구글 지도 목록에 있는 가게 · 맨 위에 모음</p>
   <div class="seg" id="aseg"><button data-a="-1">전체</button>${D.food.map((a,i)=>`<button data-a="${i}">${esc(a.name.replace(' 주변',''))}</button>`).join('')}</div>
   <div id="fbody"></div>
   <div class="btns" style="margin-top:18px"><button class="btn p" id="fmap">${IC.map}맛집 전부 지도에서 보기</button></div>
-  <div class="sec"><h2>구글 지도 추천 목록</h2><p class="note">지인이 추천한 목록. 종류를 누르면 펼쳐집니다. 가게 이름을 누르면 구글 지도에서 열립니다.</p>
+  <div class="sec"><h2><i class="star">★</i> 구글 지도 추천 목록 전체</h2><p class="note">지인이 추천한 목록. 종류를 누르면 펼쳐집니다. 가게 이름을 누르면 구글 지도에서 열립니다.</p>
   ${D.glists.map(g=>`<details class="card gl"><summary><b>${esc(g.cat)}</b><span>${g.items.length}곳</span></summary><ul>${g.items.map(x=>`<li><a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(x.jp+' 札幌')}" target="_blank" rel="noopener"><b>${esc(x.ko)}</b><span class="jp">${esc(x.jp)}</span></a><em class="ga">${esc(x.area)}</em></li>`).join('')}</ul>${g.url?`<a class="btn gla" href="${esc(g.url)}" target="_blank" rel="noopener">${IC.map}목록 그대로 구글 지도에서 열기</a>`:''}</details>`).join('')}</div>`;
   v.querySelectorAll('#aseg button').forEach(b=>b.addEventListener('click',()=>{area=+b.dataset.a; paintFood();}));
   $('#fmap').addEventListener('click',()=>{ filt='food'; go('map'); initMap().then(()=>{ map.resize(); setFilter('food'); }); });
@@ -601,10 +604,10 @@ function renderFood(){
 }
 function paintFood(){
   $('#aseg').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.a===area));
-  const areas=area<0?D.food:[D.food[area]];
-  $('#fbody').innerHTML=areas.map(a=>`<div class="areah"><b>${esc(a.name)}</b><span>${esc(a.sub)}</span></div><div class="list">${a.items.map(f=>`
+  const areas=(area<0?D.food:[D.food[area]]).slice().sort((x,y)=>(x.items.some(f=>f.rec)?0:1)-(y.items.some(f=>f.rec)?0:1));
+  $('#fbody').innerHTML=areas.map(a=>`<div class="areah"><b>${a.items.some(f=>f.rec)?'<i class="star">★</i> ':''}${esc(a.name)}</b><span>${esc(a.sub)}</span></div><div class="list">${a.items.map(f=>`
     <article class="card fd"><button class="ph" data-g="${f.g.join(',')}" data-t="${esc(f.name)}"><img src="${f.img}" alt="" loading="lazy">${gcount(f.g)?`<span>${gcount(f.g)}</span>`:''}</button><div>
-      <h3>${esc(f.name)}</h3><div class="sign jp">${esc(f.jp)}</div><div class="c">${esc(f.cat)}</div>
+      <h3>${f.rec?'<i class="star">★</i>':''}${esc(f.name)}</h3><div class="sign jp">${esc(f.jp)}</div><div class="c">${esc(f.cat)}</div>
       <dl><dt>위치</dt><dd>${esc(f.where)}</dd><dt>시간</dt><dd>${esc(f.hours)}</dd><dt>1/3~6</dt><dd><span class="pill ${f.st.k}">${esc(f.st.t)}</span></dd><dt>예약</dt><dd>${esc(f.rsv)}</dd></dl></div>
       <ul class="dish">${f.dishes.map(x=>`<li><div><b>${esc(x.ko)}</b><span class="jp">${esc(x.jp)}</span>${x.x?`<small>${esc(x.x)}</small>`:''}</div><em>${esc(x.p)}</em></li>`).join('')}</ul>
       <div class="btns">${gcount(f.g)?`<button class="btn" data-g="${f.g.join(',')}" data-t="${esc(f.name)}">${IC.cam}사진 ${gcount(f.g)}장</button>`:''}<button class="btn p" data-p="${f.k}">${IC.map}지도</button><a class="btn" href="${gm(D.places[f.k])}" target="_blank" rel="noopener">${IC.ext}구글 지도</a>${f.tel.map(t=>`<a class="btn" href="${telh(t)}">${IC.tel}전화</a>`).join('')}</div>
