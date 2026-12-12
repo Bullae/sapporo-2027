@@ -12,8 +12,8 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-180.png">
-<link rel="stylesheet" crossorigin="anonymous" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css">
-<link rel="stylesheet" crossorigin="anonymous" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+<link rel="stylesheet" crossorigin="anonymous" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css" integrity="sha384-f9iEnfDmuRSuBrXQjpPibejnfJMrZ2yI+715EjxlzBsPFIpaD1NxMh1MIzthxtCh">
+<link rel="stylesheet" crossorigin="anonymous" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" integrity="sha384-MinO0mNliZ3vwppuPOUnGa+iq619pfMhLVUXfC4LHwSCvF9H+6P/KO4Q7qBOYV5V">
 <style>
 /* 가족 여행용 휴대폰 앱. 흰 바탕, 글씨는 검정·회색, 색은 파랑 하나(이동 · 선택된 것). 아래 탭 5개. */
 :root{
@@ -38,6 +38,7 @@ ul,ol{list-style:none}
 
 /* ---------- 잠금 화면 */
 #lock{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:22px;padding:24px max(24px,env(safe-area-inset-left)) 24px max(24px,env(safe-area-inset-right));background:var(--accent);color:#fff;text-align:center}
+#lock{background:#23408E}
 #lock .t{font-size:13px;letter-spacing:.12em;opacity:.8}
 #lock .ic{width:96px;height:96px;border-radius:22px;box-shadow:0 8px 24px rgba(0,0,0,.25)}
 #lock h1{font-size:44px;font-weight:800;letter-spacing:-.03em;line-height:1.05}
@@ -363,7 +364,7 @@ ul,ol{list-style:none}
 <div id="big" hidden></div>
 <div id="gal" hidden></div>
 
-<script crossorigin="anonymous" src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script crossorigin="anonymous" src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js" integrity="sha384-SYKAG6cglRMN0RVvhNeBY0r3FYKNOJtznwA0v7B5Vp9tr31xAHsZC0DqkQ/pZDmj"></script>
 <script>
 (function(){
 'use strict';
@@ -391,10 +392,11 @@ const gm=p=>'https://www.google.com/maps/search/?api=1&query='+encodeURIComponen
 const telh=t=>'tel:'+String(t).replace(/[^\d+]/g,'');
 
 /* ---------------- 잠금 해제 */
-async function getBuf(){ if(!buf){ const r=await fetch('data.bin',{cache:'no-cache'}); if(!r.ok) throw new Error('net'); buf=new Uint8Array(await r.arrayBuffer()); } return buf; }
+async function getBin(f){ let r; try{ r=await fetch(f,{cache:'no-cache'}); }catch(e){ throw new Error('net'); } if(!r.ok) throw new Error('net'); return new Uint8Array(await r.arrayBuffer()); }
+async function getBuf(){ if(!buf) buf=await getBin('data.bin'); return buf; }
 let PW='', galReady=null;
 async function decrypt(pw,file){
-  const b=file?new Uint8Array(await (await fetch(file,{cache:'no-cache'})).arrayBuffer()):await getBuf(), salt=b.slice(0,16), iv=b.slice(16,28), ct=b.slice(28);
+  const b=file?await getBin(file):await getBuf(), salt=b.slice(0,16), iv=b.slice(16,28), ct=b.slice(28);
   const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveKey']);
   const key=await crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:ITER,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['decrypt']);
   return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv},key,ct)));
@@ -406,7 +408,8 @@ async function unlock(pw,silent){
   catch(e){ if(silent && !(e && e.message==='net')) LS.set('sp27.pw',''); if(!silent) $('#lerr').textContent=(e && e.message==='net')?'불러오지 못했습니다. 인터넷 연결을 확인하세요':'비밀번호가 틀렸습니다'; }
   btn.disabled=false; btn.textContent='열기';
 }
-function loadGal(){ galReady=decrypt(PW,'gal.bin').then(x=>{ D.gal=x.gal; renderFood(); renderSights(); return true; }).catch(()=>{ galReady=null; return false; }); return galReady; }
+let galDirty=false;
+function loadGal(){ galReady=decrypt(PW,'gal.bin').then(x=>{ D.gal=x.gal; if(cur==='food'||cur==='sights') galDirty=true; else { renderFood(); renderSights(); } return true; }).catch(()=>{ galReady=null; return false; }); return galReady; }
 $('#lf').addEventListener('submit',e=>{e.preventDefault(); $('#lerr').textContent=''; unlock($('#pw').value.trim());});
 const saved=LS.get('sp27.pw'); if(saved) unlock(saved,true);
 if('serviceWorker' in navigator && location.protocol==='https:') navigator.serviceWorker.register('sw.js').catch(()=>{});
@@ -416,24 +419,28 @@ let cur='plan';
 const scrollY0={};
 function go(tab,push=true){
   if(cur!=='map') scrollY0[cur]=window.scrollY;
-  cur=tab;
+  const prev=cur; cur=tab;
+  if(galDirty && tab!=='food' && tab!=='sights'){ renderFood(); renderSights(); galDirty=false; }
   document.querySelectorAll('.tabs button').forEach(b=>{ if(b.dataset.tab===tab) b.setAttribute('aria-current','page'); else b.removeAttribute('aria-current'); });
   for(const v of ['plan','map','food','sights','more']) $('#v-'+v).hidden=v!==tab;
   if(tab==='map'){ initMap().then(()=>{ if(map) map.resize(); }).catch(()=>{}); }
   if(tab!=='map') window.scrollTo(0,scrollY0[tab]||0);
-  if(push) history.pushState({tab},'','#'+tab);
+  if(push && tab!==prev) history.pushState({tab},'','#'+tab);
 }
 document.querySelectorAll('.tabs button').forEach(b=>b.addEventListener('click',()=>{ if(b.dataset.tab==='more') renderMore(); go(b.dataset.tab); }));
 window.addEventListener('popstate',e=>{
   if(!$('#big').hidden){ $('#big').hidden=true; return; }
   if(!$('#gal').hidden){ $('#gal').hidden=true; return; }
-  const s=e.state||{}; if(s.sub) renderSub(s.sub); else if(cur==='more') renderMore();
+  const s=e.state||{}; if(s.sub) renderSub(s.sub); else if(s.tab==='more') renderMore();
   go(s.tab||'plan',false);
 });
 
+document.addEventListener('keydown',e=>{ if(e.key==='Escape' && (!$('#big').hidden || !$('#gal').hidden)) history.back(); });
+let dayKey='';
+document.addEventListener('visibilitychange',()=>{ if(document.hidden||!D) return; const k=new Date().toDateString(); if(k!==dayKey){ dayKey=k; if(cur==='plan') renderPlan(); } });
 function start(){
   $('#lock').hidden=true; $('#app').hidden=false;
-  renderPlan(); renderFood(); renderSights(); renderMore();
+  dayKey=new Date().toDateString(); renderPlan(); renderFood(); renderSights(); renderMore();
   const h=location.hash.slice(1); history.replaceState({tab:'plan'},'','#plan');
   if(['map','food','sights','more'].includes(h)) go(h);
 }
@@ -480,21 +487,18 @@ function paintPlan(){
     <div class="card mini"><span class="l">챙길 것</span><div class="packs">${d.pack.map(p=>`<span>${esc(p)}</span>`).join('')}</div></div>
   </div>
   <div class="card meals" style="margin-top:10px">${d.meals.map(m=>`<div><span class="l">${m.l}</span><span class="v ${m.tbd?'u':''}">${esc(m.v)}</span><span class="x">${esc(m.x)}</span></div>`).join('')}</div>
-  <div class="sec"><h2>시간표</h2><ol class="card tl">${d.items.map(it=>`<li class="${it.mv?'mv':''}"><span class="t">${esc(it.t)}</span><div class="c">${it.html}</div><span class="acts">${it.ph&&it.ph.length?`<button class="go" data-g="${it.ph.join(',')}" data-t="${esc(it.html.replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim())}" aria-label="사진 보기">${IC.cam}</button>`:''}${it.p?`<button class="go" data-p="${it.p}" aria-label="지도에서 보기">${IC.map}</button>`:''}</span></li>`).join('')}</ol></div>
+  <div class="sec"><h2>시간표</h2><ol class="card tl">${d.items.map(it=>`<li class="${it.mv?'mv':''}"><span class="t">${esc(it.t)}</span><div class="c">${it.html}</div><span class="acts">${it.ph&&it.ph.length?`<button class="go" data-g="${it.ph.join(',')}" data-t="${esc(it.html.replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim())}" aria-label="사진 보기">${IC.cam}</button>`:''}${it.p?`<button class="go" data-p="${it.p}" aria-label="지도에서 보기">${IC.map}</button>`:''}${it.p&&D.places[it.p]&&D.places[it.p].web?`<a class="go" href="${esc(D.places[it.p].web)}" target="_blank" rel="noopener" aria-label="홈페이지">${IC.ext}</a>`:''}</span></li>`).join('')}</ol></div>
   <div class="btns"><button class="btn p" id="dmap">${IC.map}이 날 지도 보기</button></div>`;
   tidyHow(pb);
   pb.querySelectorAll('.chip').forEach(b=>b.addEventListener('click',()=>{dayIdx=+b.dataset.i; paintPlan();}));
   pb.querySelectorAll('[data-g]').forEach(b=>b.addEventListener('click',()=>gallery(b.dataset.g.split(','),b.dataset.t)));
   pb.querySelectorAll('[data-p]').forEach(b=>b.addEventListener('click',()=>focusPlace(b.dataset.p)));
-  $('#dmap').addEventListener('click',()=>{ filt='d'+dayIdx; go('map'); initMap().then(()=>{ map.resize(); setFilter('d'+dayIdx); }); });
+  $('#dmap').addEventListener('click',()=>{ filt='d'+dayIdx; go('map'); initMap().then(()=>{ if(!map) return; map.resize(); setFilter('d'+dayIdx); }).catch(()=>{}); });
 }
 
 /* ---------------- 지도 */
 let map=null, ready=null, shown=[], filt='all', dayOn=-1, here=null;
-const PG={hanayura:['hanayura','kaiseki'],hotel:['grand'],jigoku:['jigoku'],tvtower:['tvtower'],tanuki:['tanuki'],illum:['illum'],otaru_canal:['otaru_canal'],masazushi:['masazushi'],sakaimachi:['sakaimachi'],
-  beergarden:['beergarden'],beergarden_m:['beermuseum'],sevenstar:['patchwork','sevenstar'],biei_st:['junpei'],takushinkan:['xmastree','takushinkan'],shikisai:['shikisai'],shirahige:['shirahige'],clock:['clock'],nijo:['nijo'],
-  redbrick:['redbrick'],moiwa:['moiwa'],jingu:['jingu'],susukino:['susukino','tanuki'],jrtower:['jrtower'],
-  suage4:['suage4'],garaku:['garaku'],sanpei:['sanpei'],sumire:['sumire'],matsuo:['matsuo'],daruma:['daruma'],shikihana:['shikihana'],nemuro:['nemuro'],dekitate:['dekitate'],hachikyo:['hachikyo'],kanihonke:['kanihonke'],sato:['sato'],rokkatei:['rokkatei'],daimaru:['daimaru']};
+
 document.addEventListener('click',e=>{ const b=e.target.closest('.ppg'); if(b) gallery(b.dataset.g.split(','),b.dataset.t); });
 const MI={
   food:'<svg viewBox="0 0 24 24"><path d="M7 3v8M4.5 3v5a2.5 2.5 0 0 0 5 0V3M7 11v10M16.5 21V3c-2.5 1.5-3.5 4-3.5 8h3.5"/></svg>',
@@ -504,7 +508,7 @@ const MI={
 };
 const FILTERS=[['all','전체'],['food','맛집'],['sight','볼거리'],['stay','숙소']];
 const KO=['coalesce',['get','name:ko'],['get','name:en'],['get','name:latin'],''];
-function popup(p,k){ const g=PG[k]||[]; return `<div class="pp"><b>${esc(p.name)}</b><span>${esc(p.sub||'')}</span><a href="${gm(p)}" target="_blank" rel="noopener">구글 지도에서 열기</a>${g.length?`<button class="ppg" data-g="${g.join(',')}" data-t="${esc(p.name)}">사진</button>`:''}</div>`; }
+function popup(p,k){ const g=p.g||[]; return `<div class="pp"><b>${esc(p.name)}</b><span>${esc(p.sub||'')}</span><a href="${gm(p)}" target="_blank" rel="noopener">구글 지도에서 열기</a>${p.web?`<a href="${esc(p.web)}" target="_blank" rel="noopener">홈페이지 · 예약</a>`:''}${g.length?`<button class="ppg" data-g="${g.join(',')}" data-t="${esc(p.name)}">사진</button>`:''}</div>`; }
 function makeMarker(k,label,cls,showName){
   const p=D.places[k], el=document.createElement('div');
   el.className='mk '+cls; el.innerHTML=`<i>${label}</i>${showName?`<b>${esc(p.name)}</b>`:''}`;
@@ -532,11 +536,11 @@ function initMap(){
     });
   });
   $('#mapf').innerHTML=FILTERS.map(f=>`<button class="chip" data-f="${f[0]}">${f[1]}</button>`).join('')+D.days.map((d,i)=>`<button class="chip" data-f="d${i}">${d.date}<small>${d.dow[0]}</small></button>`).join('');
-  $('#mapf').querySelectorAll('.chip').forEach(b=>b.addEventListener('click',()=>{ filt=b.dataset.f; ready.then(()=>setFilter(b.dataset.f)); }));
-  $('#loc').addEventListener('click',()=>{ if(!navigator.geolocation) return; navigator.geolocation.getCurrentPosition(pos=>{ const ll=[pos.coords.longitude,pos.coords.latitude];
+  $('#mapf').querySelectorAll('.chip').forEach(b=>b.addEventListener('click',()=>{ filt=b.dataset.f; if(ready) ready.then(()=>setFilter(b.dataset.f)).catch(()=>{}); }));
+  if(!$('#loc').dataset.on){ $('#loc').dataset.on='1'; $('#loc').addEventListener('click',()=>{ if(!navigator.geolocation||!map) return; navigator.geolocation.getCurrentPosition(pos=>{ const ll=[pos.coords.longitude,pos.coords.latitude];
     if(!here){ const el=document.createElement('div'); el.style.cssText='width:16px;height:16px;border-radius:99px;background:#1D72F2;border:3px solid #fff;box-shadow:0 0 0 2px rgba(29,114,242,.3)'; here=new maplibregl.Marker({element:el}); }
-    here.setLngLat(ll).addTo(map); map.flyTo({center:ll,zoom:15.5}); },()=>{}, {enableHighAccuracy:true,timeout:8000}); });
-  ready.then(()=>setFilter(filt,true)).catch(()=>{ toast('지도는 인터넷이 연결되어야 보입니다'); ready=null; map=null; $('#mapf').innerHTML=''; });
+    here.setLngLat(ll).addTo(map); map.flyTo({center:ll,zoom:15.5}); },()=>toast('내 위치를 찾지 못했습니다'), {enableHighAccuracy:true,timeout:8000}); }); }
+  ready.then(()=>setFilter(filt,true)).catch(()=>{ toast('지도는 인터넷이 연결되어야 보입니다'); ready=null; if(map){ try{ map.remove(); }catch(_){} } map=null; $('#mapf').innerHTML=''; });
   return ready;
 }
 function dayStops(i){ const out=[]; D.days[i].items.forEach(it=>{ if(it.p && !out.includes(it.p)) out.push(it.p); }); return out; }
@@ -576,15 +580,15 @@ function renderPanel(i,stops){
   }));
 }
 function focusPlace(k){
-  go('map'); const p=D.places[k]; if(!p) return;
+  const p=D.places[k]; if(!p) return; go('map');
   initMap().then(()=>{
-    map.resize();
+    if(!map) return; map.resize();
     const inDay=filt[0]==='d' && dayStops(+filt.slice(1)).includes(k);
     if(!inDay){ const f=(filt==='all'||filt===p.kind)&&p.kind!=='spot'?filt:'all'; setFilter(f,true);
       if(!shown.find(x=>x._k===k)){ shown.push(makeMarker(k,MI[p.kind],p.kind,true).addTo(map)); } }
     const m=shown.find(x=>x._k===k);
     map.jumpTo({center:[p.lon,p.lat],zoom:15.5}); if(m && !m.getPopup().isOpen()) m.togglePopup();
-  });
+  }).catch(()=>{});
 }
 
 /* ---------------- 맛집 */
@@ -599,7 +603,7 @@ function renderFood(){
   <div class="sec"><h2><i class="star">★</i> 구글 지도 추천 목록 전체</h2><p class="note">지인이 추천한 목록. 종류를 누르면 펼쳐집니다. 가게 이름을 누르면 구글 지도에서 열립니다.</p>
   ${D.glists.map(g=>`<details class="card gl"><summary><b>${esc(g.cat)}</b><span>${g.items.length}곳</span></summary><ul>${g.items.map(x=>`<li><a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(x.jp+' 札幌')}" target="_blank" rel="noopener"><b>${esc(x.ko)}</b><span class="jp">${esc(x.jp)}</span></a><em class="ga">${esc(x.area)}</em></li>`).join('')}</ul>${g.url?`<a class="btn gla" href="${esc(g.url)}" target="_blank" rel="noopener">${IC.map}목록 그대로 구글 지도에서 열기</a>`:''}</details>`).join('')}</div>`;
   v.querySelectorAll('#aseg button').forEach(b=>b.addEventListener('click',()=>{area=+b.dataset.a; paintFood();}));
-  $('#fmap').addEventListener('click',()=>{ filt='food'; go('map'); initMap().then(()=>{ map.resize(); setFilter('food'); }); });
+  $('#fmap').addEventListener('click',()=>{ filt='food'; go('map'); initMap().then(()=>{ if(!map) return; map.resize(); setFilter('food'); }).catch(()=>{}); });
   paintFood();
 }
 function paintFood(){
@@ -610,7 +614,7 @@ function paintFood(){
       <h3>${f.rec?'<i class="star">★</i>':''}${esc(f.name)}</h3><div class="sign jp">${esc(f.jp)}</div><div class="c">${esc(f.cat)}</div>
       <dl><dt>위치</dt><dd>${esc(f.where)}</dd><dt>시간</dt><dd>${esc(f.hours)}</dd><dt>1/3~6</dt><dd><span class="pill ${f.st.k}">${esc(f.st.t)}</span></dd><dt>예약</dt><dd>${esc(f.rsv)}</dd></dl></div>
       <ul class="dish">${f.dishes.map(x=>`<li><div><b>${esc(x.ko)}</b><span class="jp">${esc(x.jp)}</span>${x.x?`<small>${esc(x.x)}</small>`:''}</div><em>${esc(x.p)}</em></li>`).join('')}</ul>
-      <div class="btns">${gcount(f.g)?`<button class="btn" data-g="${f.g.join(',')}" data-t="${esc(f.name)}">${IC.cam}사진 ${gcount(f.g)}장</button>`:''}<button class="btn p" data-p="${f.k}">${IC.map}지도</button><a class="btn" href="${gm(D.places[f.k])}" target="_blank" rel="noopener">${IC.ext}구글 지도</a>${f.tel.map(t=>`<a class="btn" href="${telh(t)}">${IC.tel}전화</a>`).join('')}</div>
+      <div class="btns">${gcount(f.g)?`<button class="btn" data-g="${f.g.join(',')}" data-t="${esc(f.name)}">${IC.cam}사진 ${gcount(f.g)}장</button>`:''}<button class="btn p" data-p="${f.k}">${IC.map}지도</button><a class="btn" href="${gm(D.places[f.k])}" target="_blank" rel="noopener">${IC.ext}구글 지도</a>${f.web?`<a class="btn" href="${esc(f.web)}" target="_blank" rel="noopener">${IC.ext}홈페이지</a>`:''}${f.tel.map(t=>`<a class="btn" href="${telh(t)}">${IC.tel}전화</a>`).join('')}</div>
     </article>`).join('')}</div>`).join('');
   $('#fbody').querySelectorAll('[data-p]').forEach(b=>b.addEventListener('click',()=>focusPlace(b.dataset.p)));
   $('#fbody').querySelectorAll('[data-g]').forEach(b=>b.addEventListener('click',()=>gallery(b.dataset.g.split(','),b.dataset.t)));
@@ -637,6 +641,7 @@ function renderMore(){
   <p class="note">체크 표시는 이 휴대폰에만 저장됩니다.</p>`;
   $('#v-more').querySelectorAll('[data-s]').forEach(b=>b.addEventListener('click',()=>{ renderSub(b.dataset.s); history.pushState({tab:'more',sub:b.dataset.s},'','#more'); window.scrollTo(0,0); }));
 }
+const hid=t=>{ let h=5381; for(const c of t) h=((h*33)^c.codePointAt(0))>>>0; return h.toString(36); };
 function ckList(items){ return `<ul class="card ck">${items.map(it=>{ const on=LS.get('sp27.ck.'+it.id)==='1'; return `<li class="${on?'done':''}"><input type="checkbox" id="${it.id}" ${on?'checked':''}><label class="tx" for="${it.id}">${it.html}</label></li>`; }).join('')}</ul>`; }
 function bindCk(root){ root.querySelectorAll('.ck input').forEach(c=>c.addEventListener('change',()=>{ LS.set('sp27.ck.'+c.id,c.checked?'1':'0'); c.closest('li').classList.toggle('done',c.checked); })); }
 function renderSub(s){
@@ -650,7 +655,7 @@ function renderSub(s){
     <p class="note">버스 두 편은 예약 완료. 표가 없으니 기사에게 예약 메일을 보여 주고 이름을 말하면 됩니다. 기차표는 타기 전에 역 발매기에서 사면 됩니다.</p>`;
   if(s==='book') h=`<div class="card sec">${D.bookings.map(b=>`<div class="kv"><div class="l">${esc(b.cat)} · ${esc(b.when)}</div><div class="v" style="font-size:15px">${esc(b.what)}</div><div class="x">${esc(b.no)}</div></div>`).join('')}</div>`;
   if(s==='todo') h=`<div class="sec">${ckList(D.todos.map(t=>({id:t.id,html:`<span class="due">${esc(t.due)}</span>${esc(t.what)}<small>${esc(t.cat)}${t.where?' · '+esc(t.where):''}</small>`})))}</div>`;
-  if(s==='pack') h=`<div class="card wx sec">${D.weather.map(w=>`<div><div class="l">${w[0]}</div><div class="v">${w[1]}</div></div>`).join('')}</div>`+D.pack.map((g,gi)=>`<div class="sec"><h2>${esc(g.t)}</h2>${ckList(g.items.map((it,ii)=>({id:`p${gi}_${ii}`,html:esc(it)})))}</div>`).join('');
+  if(s==='pack') h=`<div class="card wx sec">${D.weather.map(w=>`<div><div class="l">${w[0]}</div><div class="v">${w[1]}</div></div>`).join('')}</div>`+D.pack.map((g,gi)=>`<div class="sec"><h2>${esc(g.t)}</h2>${ckList(g.items.map(it=>({id:'p_'+hid(g.t+'|'+it),html:esc(it)})))}</div>`).join('');
   if(s==='gift') h=`<p class="note" style="margin-top:4px">삿포로 · 오타루 · 노보리베츠에서 사는 것. 세금 포함 가격.</p><div class="card sec" style="margin-top:10px">${D.souvenirs.map(g=>`<div class="sv">${g.img?`<img src="${g.img}" alt="" loading="lazy">`:'<div class="np"></div>'}<div><b>${esc(g.name)}</b><span>${esc(g.where)}${g.memo?' · '+esc(g.memo):''}</span></div><div class="p">${esc(g.price)}<span>${esc(g.size)}</span></div></div>`).join('')}</div>
     <div class="card sec">${[['한국에 못 들고 오는 것','햄 · 소시지 · 베이컨 · 육포 · 생과일. 치즈와 버터는 세관 신고'],['비행기 탈 때','젤리와 푸딩은 액체 취급. 부치는 짐에'],['면세','한 가게에서 하루 ¥5,000(세금 제외) 이상. 출국 때 짐 부치기 전에 물건 보여 주기']].map(x=>`<div class="kv"><div class="l">${x[0]}</div><div class="x" style="color:var(--ink);font-size:14px">${x[1]}</div></div>`).join('')}</div>`;
   if(s==='tip'){ const T=D.tips, kv=a=>`<div class="card sec">${a.map(x=>`<div class="kv"><div class="l">${esc(x[0])}</div><div class="x" style="color:var(--ink);font-size:14px">${esc(x[1])}</div></div>`).join('')}</div>`;
