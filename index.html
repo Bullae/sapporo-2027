@@ -111,31 +111,48 @@ ul,ol{list-style:none}
 .tl .c{min-width:0}
 .tl .c b{font-weight:700;font-size:15px;margin-right:6px}
 .tl .tg{font-style:normal;font-size:12px;font-weight:800;margin-right:6px;background:var(--accent-soft);padding:1px 6px;border-radius:6px;position:relative;top:-1px}
-.tl .how{display:block;font-size:13px;color:var(--muted);margin-top:1px}
+.tl .how{display:block;font-size:13px;color:var(--muted);margin-top:2px;word-break:keep-all;line-height:1.45}
+.gl{margin-top:8px;padding:0}
+.gl summary{display:flex;align-items:center;gap:8px;padding:14px 16px;cursor:pointer;list-style:none;font-size:16px}
+.gl summary::-webkit-details-marker{display:none}
+.gl summary span{margin-left:auto;font-size:13px;color:var(--muted)}
+.gl summary::after{content:'›';color:var(--muted);transform:rotate(90deg);transition:transform .15s}
+.gl[open] summary::after{transform:rotate(-90deg)}
+.gl ul{list-style:none;margin:0;padding:0 16px}
+.gl li{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.gl li a{flex:1;min-width:0;display:flex;flex-direction:column}
+.gl li b{font-size:14.5px;font-weight:600;word-break:keep-all}
+.gl li .jp{font-size:12px;color:var(--muted)}
+.gl .ga{font-style:normal;font-size:11.5px;color:var(--muted);background:var(--soft);padding:2px 7px;border-radius:6px;white-space:nowrap}
+.gl .gla{margin:6px 16px 14px}
+.rno{display:inline-block;margin:5px 6px 0 0;font-size:12px;font-weight:600;color:var(--ink);background:var(--soft);padding:2px 8px;border-radius:6px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.rno i{font-style:normal;color:var(--muted);font-weight:500;margin-right:4px}
+.tipl{display:block;font-size:12.5px;color:var(--accent);margin-top:4px;word-break:keep-all}
 .tl .acts{display:flex;gap:6px}
 .tl .go{width:32px;height:32px;border-radius:99px;background:var(--soft);display:flex;align-items:center;justify-content:center}
 .tl .go svg{width:16px;height:16px;stroke:var(--accent);fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
-.wk{padding:10px 8px 8px 0;overflow:hidden}
-.wh,.ws{display:grid;grid-template-columns:30px repeat(5,1fr);gap:3px;align-items:end}
+.wk{padding:10px 8px 8px 0;overflow-x:auto;-webkit-overflow-scrolling:touch}
+.wk>*{min-width:610px}
+.wh,.ws{display:grid;grid-template-columns:30px repeat(5,minmax(112px,1fr));gap:4px;align-items:end}
 .wh{padding-bottom:6px;border-bottom:1.5px solid var(--ink)}
 .wh button{display:flex;flex-direction:column;align-items:center;line-height:1.1}
 .wh b{font-size:15px;font-weight:800}
 .wh span{font-size:11px;color:var(--muted);font-weight:600}
-.wb{position:relative;display:grid;grid-template-columns:30px repeat(5,1fr);gap:3px;margin-top:4px}
-.wt{position:relative}
+.wb{position:relative;display:grid;grid-template-columns:30px repeat(5,minmax(112px,1fr));gap:4px;margin-top:4px}
+.wt{position:sticky;left:0;z-index:3;background:var(--card)}
 .wt span{position:absolute;right:4px;font-size:10px;color:var(--muted);font-variant-numeric:tabular-nums;transform:translateY(-6px)}
 .wc{position:relative;min-width:0}
 .wc>i{position:absolute;left:0;right:0;border-top:1px solid var(--line)}
 .we{position:absolute;left:0;right:0;border-radius:6px;background:var(--soft);padding:3px 4px;text-align:left;overflow:hidden;display:flex;flex-direction:column;gap:1px;word-break:keep-all}
-.we b{font-size:10.5px;font-weight:700;line-height:1.2}
-.we span{font-size:9.5px;line-height:1.25;color:var(--muted)}
+.we b{font-size:12.5px;font-weight:700;line-height:1.25}
+.we span{font-size:11px;line-height:1.3;color:var(--muted)}
 .we.k1,.we.k3{background:var(--accent-soft)}
 .we.k1 b,.we.k3 b,.we.k1 span{color:var(--accent)}
-.we.k3 span{color:var(--ink);font-size:10px;line-height:1.55}
+.we.k3 span{color:var(--ink);font-size:11.5px;line-height:1.6}
 .we.k2{background:var(--card);border:1px dashed var(--muted)}
 .we.k4{background:transparent;padding:0 4px;justify-content:center}
 .we.k4 b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.we.k4 b{font-size:9.5px;color:var(--muted)}
+.we.k4 b{font-size:11px;color:var(--muted)}
 .ws{margin-top:6px;padding-top:6px;border-top:1.5px solid var(--ink);font-size:10.5px}
 .ws span{font-size:10px;color:var(--muted);text-align:right;padding-right:4px}
 .ws b{font-weight:700;text-align:center;line-height:1.2}
@@ -434,17 +451,23 @@ function renderPlan(){
   v.querySelectorAll('.seg button').forEach(b=>b.addEventListener('click',()=>{planMode=b.dataset.m; paintPlan();}));
   paintPlan();
 }
+const RNO=/^(예약 WILLER|아고다|항공권|네이버 주문)\s+(.+)$/;
+function tidyHow(root){ root.querySelectorAll('.how').forEach(h=>{ if(h.dataset.t) return; h.dataset.t=1;
+  const parts=h.textContent.split(' · '), keep=[], chips=[], tips=[];
+  parts.forEach(x=>{ const m=x.match(RNO); if(m) chips.push(`<span class="rno"><i>${esc(m[1].replace('예약 WILLER','WILLER'))}</i>${esc(m[2])}</span>`); else if(/기사에게|예약 메일/.test(x)) tips.push(esc(x)); else keep.push(esc(x)); });
+  if(!chips.length&&!tips.length) return;
+  h.innerHTML=keep.join(' · ')+(tips.length?`<span class="tipl">${tips.join(' · ')}</span>`:'')+(chips.length?`<span style="display:block">${chips.join('')}</span>`:''); }); }
 function paintPlan(){
   $('#v-plan').querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===planMode));
   const pb=$('#planbody');
   if(planMode==='ov'){
-    const H0=5,H1=21,PH=46, hrs=[]; for(let h=H0;h<H1;h++) hrs.push(h);
+    const H0=5,H1=21,PH=56, hrs=[]; for(let h=H0;h<H1;h++) hrs.push(h);
     pb.innerHTML=`<div class="card wk sec"><div class="wh"><span></span>${D.overview.map((o,i)=>`<button data-i="${i}"><b>${o.date}</b><span>${esc(D.days[i].dow[0])}</span></button>`).join('')}</div>
       <div class="wb" style="height:${(H1-H0)*PH}px"><div class="wt">${hrs.map(h=>`<span style="top:${(h-H0)*PH}px">${h}</span>`).join('')}</div>
       ${D.overview.map((o,i)=>`<div class="wc" data-i="${i}">${hrs.map(h=>`<i style="top:${(h-H0)*PH}px"></i>`).join('')}${o.ev.map(e=>{ const top=(e.a-H0)*PH, ht=Math.max((e.b-e.a)*PH-3,16);
         const tt=e.k===1?e.title.split(' · ')[0]:e.title; return `<button class="we k${e.k}" data-i="${i}" style="top:${top+1}px;height:${ht}px"><b>${esc(tt)}</b>${e.k!==3&&e.sub&&ht>30?`<span>${esc(e.sub).replace(/ · 미정$/,'')}</span>`:''}${e.k===3?`<span>${esc(e.sub).split(' · ').join('<br>')}</span>`:''}</button>`; }).join('')}</div>`).join('')}</div>
       <div class="ws"><span>잘 곳</span>${D.overview.map(o=>`<b>${esc(o.sleep.replace('삿포로 ','').replace('료테이 ',''))}</b>`).join('')}</div></div>
-      <div class="lg"><span><i class="a"></i>일정</span><span><i class="b"></i>이동</span><span><i class="c"></i>미정</span><span style="margin-left:auto">칸을 누르면 그날 일정</span></div>`;
+      <div class="lg"><span><i class="a"></i>일정</span><span><i class="b"></i>이동</span><span><i class="c"></i>미정</span><span style="margin-left:auto">옆으로 밀어 보기 · 칸을 누르면 그날 일정</span></div>`;
     pb.querySelectorAll('[data-i]').forEach(b=>b.addEventListener('click',()=>{ dayIdx=+b.dataset.i; planMode='day'; paintPlan(); window.scrollTo(0,0); }));
     return;
   }
@@ -458,6 +481,7 @@ function paintPlan(){
   <div class="card meals" style="margin-top:10px">${d.meals.map(m=>`<div><span class="l">${m.l}</span><span class="v ${m.tbd?'u':''}">${esc(m.v)}</span><span class="x">${esc(m.x)}</span></div>`).join('')}</div>
   <div class="sec"><h2>시간표</h2><ol class="card tl">${d.items.map(it=>`<li class="${it.mv?'mv':''}"><span class="t">${esc(it.t)}</span><div class="c">${it.html}</div><span class="acts">${it.ph&&it.ph.length?`<button class="go" data-g="${it.ph.join(',')}" data-t="${esc(it.html.replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim())}" aria-label="사진 보기">${IC.cam}</button>`:''}${it.p?`<button class="go" data-p="${it.p}" aria-label="지도에서 보기">${IC.map}</button>`:''}</span></li>`).join('')}</ol></div>
   <div class="btns"><button class="btn p" id="dmap">${IC.map}이 날 지도 보기</button></div>`;
+  tidyHow(pb);
   pb.querySelectorAll('.chip').forEach(b=>b.addEventListener('click',()=>{dayIdx=+b.dataset.i; paintPlan();}));
   pb.querySelectorAll('[data-g]').forEach(b=>b.addEventListener('click',()=>gallery(b.dataset.g.split(','),b.dataset.t)));
   pb.querySelectorAll('[data-p]').forEach(b=>b.addEventListener('click',()=>focusPlace(b.dataset.p)));
@@ -542,7 +566,7 @@ function renderPanel(i,stops){
   const d=D.days[i], pn=$('#dpanel');
   pn.innerHTML=`<div class="hd"><div><b>${d.date}</b><span>${d.dow} · ${esc(d.title)}</span></div><button id="pclose">닫기</button></div><ol>${d.items.map(it=>{ const n=it.p?stops.indexOf(it.p)+1:0;
     return `<li class="${it.mv?'mv':''}" ${it.p?`data-p="${it.p}"`:''}><span class="n ${n?'':'x'}">${n||''}</span><span class="t">${esc(it.t)}</span><div class="c">${it.html}</div></li>`; }).join('')}</ol>`;
-  pn.hidden=false; pn.scrollTop=0;
+  tidyHow(pn); pn.hidden=false; pn.scrollTop=0;
   $('#pclose').addEventListener('click',()=>{ pn.hidden=true; });
   pn.querySelectorAll('li[data-p]').forEach(li=>li.addEventListener('click',()=>{
     pn.querySelectorAll('li').forEach(x=>x.classList.toggle('on',x===li));
@@ -569,7 +593,9 @@ function renderFood(){
   v.innerHTML=`<div class="top"><div><span class="s">호텔에서 걸어서 · 가격은 2026년 11월 조사 · 정월 영업은 12월에 다시 확인</span><h1>맛집</h1></div></div>
   <div class="seg" id="aseg"><button data-a="-1">전체</button>${D.food.map((a,i)=>`<button data-a="${i}">${esc(a.name.replace(' 주변',''))}</button>`).join('')}</div>
   <div id="fbody"></div>
-  <div class="btns" style="margin-top:18px"><button class="btn p" id="fmap">${IC.map}맛집 전부 지도에서 보기</button></div>`;
+  <div class="btns" style="margin-top:18px"><button class="btn p" id="fmap">${IC.map}맛집 전부 지도에서 보기</button></div>
+  <div class="sec"><h2>구글 지도 추천 목록</h2><p class="note">지인이 추천한 목록. 종류를 누르면 펼쳐집니다. 가게 이름을 누르면 구글 지도에서 열립니다.</p>
+  ${D.glists.map(g=>`<details class="card gl"><summary><b>${esc(g.cat)}</b><span>${g.items.length}곳</span></summary><ul>${g.items.map(x=>`<li><a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(x.jp+' 札幌')}" target="_blank" rel="noopener"><b>${esc(x.ko)}</b><span class="jp">${esc(x.jp)}</span></a><em class="ga">${esc(x.area)}</em></li>`).join('')}</ul>${g.url?`<a class="btn gla" href="${esc(g.url)}" target="_blank" rel="noopener">${IC.map}목록 그대로 구글 지도에서 열기</a>`:''}</details>`).join('')}</div>`;
   v.querySelectorAll('#aseg button').forEach(b=>b.addEventListener('click',()=>{area=+b.dataset.a; paintFood();}));
   $('#fmap').addEventListener('click',()=>{ filt='food'; go('map'); initMap().then(()=>{ map.resize(); setFilter('food'); }); });
   paintFood();
@@ -602,7 +628,7 @@ function renderSights(){
 
 /* ---------------- 더보기 */
 const SUBS=[['trip','비행기 · 숙소','시간, 주소, 전화','plane'],['show','택시에 보여 주기','영어 · 일본어 주소 크게','taxi'],['move','이동 · 교통','타는 곳, 출발 → 도착','bus'],
-  ['book','예약 현황','예약 번호','ok'],['todo','할 일','출발 전에 할 것','list'],['pack','챙길 것','체크해 두기','bag'],['gift','기념품','가격 · 파는 곳','gift'],['call','연락처','숙소 · 영사콜센터 · 긴급','phone']];
+  ['book','예약 현황','예약 번호','ok'],['todo','할 일','출발 전에 할 것','list'],['pack','챙길 것','체크해 두기','bag'],['gift','기념품','가격 · 파는 곳','gift'],['tip','술 · 쇼핑','사케 추천 · 공항 술 · 시내 지도 목록','bag'],['call','연락처','숙소 · 영사콜센터 · 긴급','phone']];
 function renderMore(){
   $('#v-more').innerHTML=`<div class="top"><div><span class="s">여행 정보</span><h1>더보기</h1></div></div>
   <div class="card rows">${SUBS.map(s=>`<button data-s="${s[0]}"><span class="ic">${IC[s[3]]}</span><span>${s[1]}<span class="s">${s[2]}</span></span><span class="ch">›</span></button>`).join('')}</div>
@@ -619,12 +645,16 @@ function renderSub(s){
       <div class="btns">${gcount(t.g)?`<button class="btn" data-g="${t.g.join(',')}" data-t="${esc(t.name)}">${IC.cam}사진 ${gcount(t.g)}장</button>`:''}<button class="btn p" data-p="${t.p}">${IC.map}지도</button><a class="btn" href="${telh(t.tel)}">${IC.tel}${esc(t.tel)}</a></div></div>`).join('')}</div></div>`;
   if(s==='show') h=`<p class="note" style="margin-top:4px">누르면 화면 가득 크게 나옵니다. 택시 기사에게 그대로 보여 주세요.</p><div class="card sec" style="margin-top:10px">${D.shows.map((x,i)=>`<button class="show" data-i="${i}"><span class="k">${esc(x.k)} · ${esc(x.d)}</span><b>${esc(x.en)}</b><span class="jp">${esc(x.jp)}</span></button>`).join('')}</div>`;
   if(s==='move') h=`<div class="card sec">${D.transport.map(t=>`<div class="tr"><div class="h"><b>${esc(t.date)} ${esc(t.kind)} · ${esc(t.route)}</b><span class="tm">${esc(t.time)}</span></div><div class="x">${esc(t.where)} · ${esc(t.rsv)}</div></div>`).join('')}</div>
-    <p class="note">기차표는 타기 전에 역 발매기에서 사면 됩니다. 시각은 11/14 조회 기준이고, 정월 운행 공지는 아직 나오지 않았습니다.</p>`;
+    <p class="note">버스 두 편은 예약 완료. 표가 없으니 기사에게 예약 메일을 보여 주고 이름을 말하면 됩니다. 기차표는 타기 전에 역 발매기에서 사면 됩니다.</p>`;
   if(s==='book') h=`<div class="card sec">${D.bookings.map(b=>`<div class="kv"><div class="l">${esc(b.cat)} · ${esc(b.when)}</div><div class="v" style="font-size:15px">${esc(b.what)}</div><div class="x">${esc(b.no)}</div></div>`).join('')}</div>`;
   if(s==='todo') h=`<div class="sec">${ckList(D.todos.map(t=>({id:t.id,html:`<span class="due">${esc(t.due)}</span>${esc(t.what)}<small>${esc(t.cat)}${t.where?' · '+esc(t.where):''}</small>`})))}</div>`;
   if(s==='pack') h=`<div class="card wx sec">${D.weather.map(w=>`<div><div class="l">${w[0]}</div><div class="v">${w[1]}</div></div>`).join('')}</div>`+D.pack.map((g,gi)=>`<div class="sec"><h2>${esc(g.t)}</h2>${ckList(g.items.map((it,ii)=>({id:`p${gi}_${ii}`,html:esc(it)})))}</div>`).join('');
   if(s==='gift') h=`<p class="note" style="margin-top:4px">삿포로 · 오타루 · 노보리베츠에서 사는 것. 세금 포함 가격.</p><div class="card sec" style="margin-top:10px">${D.souvenirs.map(g=>`<div class="sv">${g.img?`<img src="${g.img}" alt="" loading="lazy">`:'<div class="np"></div>'}<div><b>${esc(g.name)}</b><span>${esc(g.where)}${g.memo?' · '+esc(g.memo):''}</span></div><div class="p">${esc(g.price)}<span>${esc(g.size)}</span></div></div>`).join('')}</div>
     <div class="card sec">${[['한국에 못 들고 오는 것','햄 · 소시지 · 베이컨 · 육포 · 생과일. 치즈와 버터는 세관 신고'],['비행기 탈 때','젤리와 푸딩은 액체 취급. 부치는 짐에'],['면세','한 가게에서 하루 ¥5,000(세금 제외) 이상. 출국 때 짐 부치기 전에 물건 보여 주기']].map(x=>`<div class="kv"><div class="l">${x[0]}</div><div class="x" style="color:var(--ink);font-size:14px">${x[1]}</div></div>`).join('')}</div>`;
+  if(s==='tip'){ const T=D.tips, kv=a=>`<div class="card sec">${a.map(x=>`<div class="kv"><div class="l">${esc(x[0])}</div><div class="x" style="color:var(--ink);font-size:14px">${esc(x[1])}</div></div>`).join('')}</div>`;
+    h=`<div class="sec"><h2>홋카이도 사케 추천</h2><div class="card">${T.sake.map((k,i)=>`<div class="kv"><div class="l">${i+1}</div><div class="v" style="font-size:16px">${esc(k.name)}</div><div class="x"><span class="jp" style="font-size:15px;color:var(--ink)">${esc(k.jp)}</span><br>${esc(k.note)}<br>${esc(k.price)}</div></div>`).join('')}</div>${kv(T.sake_memo)}</div>
+    <div class="sec"><h2>공항에서 술 사기</h2>${kv(T.airport)}</div>
+    <div class="sec"><h2>시내 지도 목록</h2><p class="note">누르면 구글 지도에서 장소 목록이 열립니다.</p><div class="card rows">${T.links.map(x=>`<a href="${esc(x[2])}" target="_blank" rel="noopener"><span class="ic">${IC.map}</span><span>${esc(x[0])}${x[1]?`<span class="s">${esc(x[1])}</span>`:''}</span><span class="ch">›</span></a>`).join('')}</div></div>`; }
   if(s==='call') h=`<div class="card sec">${D.contacts.map(c=>`<div class="ct"><span>${esc(c.n)}</span><a href="${telh(c.t)}">${esc(c.t)}</a></div>`).join('')}</div>`;
   const v=$('#v-more');
   v.innerHTML=`<button class="back" id="bk">‹ 더보기</button><h1 class="subh">${sub[1]}</h1>${h}`;
