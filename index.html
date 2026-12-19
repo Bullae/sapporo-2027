@@ -332,6 +332,7 @@ ul,ol{list-style:none}
 @media (min-width:700px){#v-map:has(#dpanel:not([hidden])) .maplibregl-ctrl-top-right,#v-map:has(#dpanel:not([hidden])) .locbtn{right:384px}}
 .star{font-style:normal;color:#E0A100;margin-right:3px}
 .recnote{margin:2px 0 10px;font-size:13px;color:var(--muted)}.recnote i{font-style:normal;color:#E0A100}
+.subh{font-size:13px;font-weight:700;color:var(--muted);margin:6px 2px -2px;padding-left:8px;border-left:3px solid var(--line)}
 </style>
 </head>
 <body>
@@ -627,10 +628,11 @@ function renderFood(){
   $('#fmap').addEventListener('click',()=>{ filt='food'; go('map'); initMap().then(()=>{ if(!map) return; map.resize(); setFilter('food'); }).catch(()=>{}); });
   paintFood();
 }
+const subCat=f=>f.cat==='파르페'?'디저트':f.cat;
 function paintFood(){
   $('#aseg').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.a===area));
   const areas=area<0?D.food:[D.food[area]];
-  $('#fbody').innerHTML=areas.map(a=>`<div class="areah"><b>${esc(a.name)}</b><span>${esc(a.sub)}</span></div><div class="list">${a.items.map(f=>`
+  $('#fbody').innerHTML=areas.map(a=>`<div class="areah"><b>${esc(a.name)}</b><span>${esc(a.sub)}</span></div><div class="list">${a.items.map((f,i,arr)=>`${a.items.length>3&&(i===0||subCat(arr[i-1])!==subCat(f))?`<div class="subh">${esc(subCat(f))}</div>`:''}
     <article class="card fd"><button class="ph" data-g="${f.g.join(',')}" data-t="${esc(f.name)}"><img src="${f.img}" alt="" loading="lazy">${gcount(f.g)?`<span>${gcount(f.g)}</span>`:''}</button><div>
       <h3>${f.rec?'<i class="star">★</i>':''}${esc(f.name)}</h3><div class="sign jp">${esc(f.jp)}</div><div class="c">${esc(f.cat)}</div>
       <dl><dt>위치</dt><dd>${esc(f.where)}</dd><dt>시간</dt><dd>${esc(f.hours)}</dd><dt>1/3~6</dt><dd><span class="pill ${f.st.k}">${esc(f.st.t)}</span></dd><dt>예약</dt><dd>${esc(f.rsv)}</dd></dl></div>
