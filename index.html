@@ -617,7 +617,7 @@ let area=-1;
 function renderFood(){
   const v=$('#v-food');
   v.innerHTML=`<div class="top"><div><span class="s">호텔에서 걸어서 · 정월 영업은 12월에 다시 확인</span><h1>맛집</h1></div></div>
-  <p class="recnote"><i>★</i> 지인이 추천한 구글 지도 목록에 있는 가게 · 맨 위에 모음</p>
+  <p class="recnote"><i>★</i> 지인이 추천한 구글 지도 목록에 있는 가게</p>
   <div class="seg" id="aseg"><button data-a="-1">전체</button>${D.food.map((a,i)=>`<button data-a="${i}">${esc(a.name.replace(' 주변',''))}</button>`).join('')}</div>
   <div id="fbody"></div>
   <div class="btns" style="margin-top:18px"><button class="btn p" id="fmap">${IC.map}맛집 전부 지도에서 보기</button></div>
@@ -629,8 +629,8 @@ function renderFood(){
 }
 function paintFood(){
   $('#aseg').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.a===area));
-  const areas=(area<0?D.food:[D.food[area]]).slice().sort((x,y)=>(x.items.some(f=>f.rec)?0:1)-(y.items.some(f=>f.rec)?0:1));
-  $('#fbody').innerHTML=areas.map(a=>`<div class="areah"><b>${a.items.some(f=>f.rec)?'<i class="star">★</i> ':''}${esc(a.name)}</b><span>${esc(a.sub)}</span></div><div class="list">${a.items.map(f=>`
+  const areas=area<0?D.food:[D.food[area]];
+  $('#fbody').innerHTML=areas.map(a=>`<div class="areah"><b>${esc(a.name)}</b><span>${esc(a.sub)}</span></div><div class="list">${a.items.map(f=>`
     <article class="card fd"><button class="ph" data-g="${f.g.join(',')}" data-t="${esc(f.name)}"><img src="${f.img}" alt="" loading="lazy">${gcount(f.g)?`<span>${gcount(f.g)}</span>`:''}</button><div>
       <h3>${f.rec?'<i class="star">★</i>':''}${esc(f.name)}</h3><div class="sign jp">${esc(f.jp)}</div><div class="c">${esc(f.cat)}</div>
       <dl><dt>위치</dt><dd>${esc(f.where)}</dd><dt>시간</dt><dd>${esc(f.hours)}</dd><dt>1/3~6</dt><dd><span class="pill ${f.st.k}">${esc(f.st.t)}</span></dd><dt>예약</dt><dd>${esc(f.rsv)}</dd></dl></div>
