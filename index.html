@@ -474,6 +474,7 @@ function tidyHow(root){ root.querySelectorAll('.how').forEach(h=>{ if(h.dataset.
 // 한눈에 칸: 제목이 잘리지 않게 줄 수를 실제로 재서 나눈다 (제목 우선, 남는 줄에 설명)
 let fitT=0; addEventListener('resize',()=>{ clearTimeout(fitT); fitT=setTimeout(()=>{ if(planMode==='ov' && cur==='plan') paintPlan(); },200); });
 function fitWeek(root){
+  if(!root) return;
   root.querySelectorAll('.we:not(.k4)').forEach(w=>{
     const L=+w.dataset.l, b=w.querySelector('b'), sp=w.querySelector('span'), lh=14;
     if(!w.offsetParent) return;  // 화면에 안 보일 때는 재지 않음 (보일 때 다시 맞춤)
