@@ -2,7 +2,7 @@
 const C = 'sp27-v4';
 const PRE = ['./', 'index.html', 'data.bin', 'gal.bin', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png', "https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css", "https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css", "https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"];
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(C).then(c => c.addAll(PRE))); });
-self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== C).map(k => caches.delete(k)))).then(() => self.clients.claim())));
+self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== C && k.startsWith('sp27-')).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 // 신호가 약하면 6초 기다린 뒤 저장해 둔 것을 쓴다 (사진첩 gal.bin 은 크기가 커서 기다림 없이 네트워크)
 const late = (p, ms) => Promise.race([p, new Promise((_, j) => setTimeout(() => j(new Error('slow')), ms))]);
 self.addEventListener('fetch', e => {

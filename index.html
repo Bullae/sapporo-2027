@@ -140,6 +140,10 @@ ul,ol{list-style:none}
 .we.k1,.we.k3{background:var(--accent-soft)}
 .we.k1 b,.we.k3 b,.we.k1 span{color:var(--accent)}
 .we.k3 span{color:var(--ink);font-size:10.5px;line-height:15px}
+.we.k1 b{-webkit-line-clamp:1}
+.we.k1 .rt{-webkit-line-clamp:2;font-size:9.5px;line-height:11px}
+.we.k1 .tm{-webkit-line-clamp:1;font-weight:600;font-size:9px;line-height:12px;letter-spacing:-.3px;white-space:nowrap}
+.we.k1{padding:3px 3px}
 .we.k2{background:var(--meal)}
 .we.k2 b{color:var(--meal-ink)}
 .we.u{border:1px dashed var(--muted)}
@@ -493,7 +497,7 @@ function tidyHow(root){ root.querySelectorAll('.how').forEach(h=>{ if(h.dataset.
   if(!chips.length&&!tips.length) return;
   h.innerHTML=keep.join(' · ')+(tips.length?`<span class="tipl">${tips.join(' · ')}</span>`:'')+(chips.length?`<span style="display:block">${chips.join('')}</span>`:''); }); }
 // 한눈에 칸: 제목이 잘리지 않게 줄 수를 실제로 재서 나눈다 (제목 우선, 남는 줄에 설명)
-let fitT=0; addEventListener('resize',()=>{ clearTimeout(fitT); fitT=setTimeout(()=>{ if(planMode==='ov' && cur==='plan') paintPlan(); },200); });
+let fitT=0; addEventListener('resize',()=>{ clearTimeout(fitT); fitT=setTimeout(()=>{ if(D && planMode==='ov' && cur==='plan') paintPlan(); },200); });
 function fitWeek(root){
   if(!root) return;
   root.querySelectorAll('.we:not(.k4)').forEach(w=>{
@@ -513,6 +517,8 @@ function paintPlan(){
     pb.innerHTML=`<div class="card wk sec"><div class="wh"><span></span>${D.overview.map((o,i)=>`<button data-i="${i}"><b>${o.date}</b><span>${esc(D.days[i].dow[0])}</span></button>`).join('')}</div>
       <div class="wb" style="height:${(H1-H0)*PH}px"><div class="wt">${hrs.map(h=>`<span style="top:${(h-H0)*PH}px">${h}</span>`).join('')}</div>
       ${D.overview.map((o,i)=>`<div class="wc" data-i="${i}">${hrs.map(h=>`<i style="top:${(h-H0)*PH}px"></i>`).join('')}${o.ev.map(e=>{ const top=(e.a-H0)*PH, ht=Math.max((e.b-e.a)*PH-3,e.k===1?48:16), arr=e.k===1&&e.sub&&e.sub.includes(' – ')?e.sub.split(' – ')[1]:'';
+        if(e.k===1){ const [ty,rt]=e.title.split(' · '), tm=(e.sub||'').replace(' – ','~'), h2=Math.max(ht,53);
+          return `<button class="we k1" data-i="${i}" style="top:${top+1}px;height:${h2}px"><b>${esc(ty)}</b>${rt?`<span class="rt">(${esc(rt.replace(' → ',' ~ '))})</span>`:''}${tm?`<span class="tm">${esc(tm)}</span>`:''}</button>`; }
         const L=Math.max(1,Math.floor((ht-6)/14)), t1=e.k===1?e.title.split(' · ')[0]:e.title, tt=arr&&L<3?e.sub.split(' – ')[0]+' → '+arr:e.k===1&&L<3&&e.sub?e.sub.split(' – ')[0]+' '+t1:t1, sub=arr&&L<3?'':e.k===3||(e.sub&&L>=3)?(e.k===3?esc(e.sub).split(' · ').join('<br>'):esc(e.sub).replace(/ · 미정$/,'')):'', tl=sub?(e.k===3?2:e.k===1?1:L-1):L;
         return `<button class="we k${e.k}${e.u?' u':''}${L<2?' sm':''}" data-i="${i}" data-l="${L}" style="top:${top+1}px;height:${ht}px"><b style="-webkit-line-clamp:${tl}">${esc(tt)}</b>${sub?`<span style="-webkit-line-clamp:${e.k===3?Math.max(1,L-2):e.k===1?Math.max(1,L-tl):1}">${sub}</span>`:''}</button>`; }).join('')}</div>`).join('')}</div>
       <div class="ws"><span>숙소</span>${D.overview.map(o=>`<b>${esc(o.sleep.replace('삿포로 ','').replace('료테이 ',''))}</b>`).join('')}</div></div>
@@ -712,7 +718,7 @@ function renderSub(s){
       <div class="btns">${gcount(t.g)?`<button class="btn" data-g="${t.g.join(',')}" data-t="${esc(t.name)}">${IC.cam}사진 ${gcount(t.g)}장</button>`:''}<button class="btn p" data-p="${t.p}">${IC.map}지도</button><a class="btn" href="${telh(t.tel)}">${IC.tel}${esc(t.tel)}</a></div></div>`).join('')}</div></div>`;
   if(s==='show') h=`<p class="note" style="margin-top:4px">누르면 화면 가득 크게 나옵니다. 택시 기사에게 그대로 보여 주세요.</p><div class="card sec" style="margin-top:10px">${D.shows.map((x,i)=>`<button class="show" data-i="${i}"><span class="k">${esc(x.k)} · ${esc(x.d)}</span><b>${esc(x.en)}</b><span class="jp">${esc(x.jp)}</span></button>`).join('')}</div>`;
   if(s==='move') h=`<div class="card sec">${D.transport.map(t=>`<div class="tr"><div class="h"><b>${esc(t.date)} ${esc(t.kind)} · ${esc(t.route)}</b><span class="tm">${esc(t.time)}</span></div><div class="x">${esc(t.where)} · ${esc(t.rsv)}</div></div>`).join('')}</div>
-    <p class="note">버스 두 편은 예약 완료. 표가 없으니 기사에게 예약 메일을 보여 주고 이름을 말하면 됩니다. 기차표는 타기 전에 역 발매기에서 사면 됩니다.</p>`;
+    <p class="note">1/2 버스는 예약 완료(표 없음, 기사에게 예약 메일을 보여 주고 이름 말하기). 1/3은 하나유라 송영버스(6명 예약 완료, 요금은 체크아웃 때 프런트). 기차표는 타기 전에 역 발매기에서 사면 됩니다.</p>`;
   if(s==='book') h=`<div class="card sec">${D.bookings.map(b=>`<div class="kv"><div class="l">${esc(b.cat)} · ${esc(b.when)}</div><div class="v" style="font-size:15px">${esc(b.what)}</div><div class="x">${esc(b.no)}</div></div>`).join('')}</div>`;
   if(s==='todo') h=`<div class="sec">${ckList(D.todos.map(t=>({id:t.id,html:`<span class="due">${esc(t.due)}</span>${esc(t.what)}<small>${esc(t.cat)}${t.where?' · '+esc(t.where):''}</small>`})))}</div>`;
   if(s==='pack') h=`<div class="card wx sec">${D.weather.map(w=>`<div><div class="l">${w[0]}</div><div class="v">${w[1]}</div></div>`).join('')}</div>`+D.pack.map((g,gi)=>`<div class="sec"><h2>${esc(g.t)}</h2>${ckList(g.items.map(it=>({id:'p_'+hid(g.t+'|'+it),html:esc(it)})))}</div>`).join('');
