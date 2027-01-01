@@ -1,5 +1,5 @@
 // 인터넷이 약할 때도 열리도록: 먼저 네트워크, 안 되면 저장해 둔 것
-const C = 'sp27-ae3cd90eea';
+const C = 'sp27-1e5bdcfaf6';
 const PRE = ['./', 'index.html', 'data.bin', 'gal.bin', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png', "https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css", "https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css", "https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"];
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(C).then(c => c.addAll(PRE))); });
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== C && k.startsWith('sp27-')).map(k => caches.delete(k)))).then(() => self.clients.claim())));
