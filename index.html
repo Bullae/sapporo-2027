@@ -152,6 +152,12 @@ ul,ol{list-style:none}
 .we.k4{background:transparent;padding:0 4px;justify-content:center}
 .we.k4 b{display:block}
 .we.k4 b{font-size:10px;color:var(--muted)}
+.we.c1 span:not(.tm){display:none}
+.we.c1{justify-content:center}
+.we.c2{flex-direction:row;align-items:center;gap:3px;padding-top:0;padding-bottom:0}
+.we.c2 b{font-size:10px;line-height:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:0 1 auto;min-width:0}
+.we.c2 .tm{font-size:8.5px;line-height:12px;flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.we.k1.c2 b{flex:none}
 .ws{margin-top:6px;padding-top:6px;border-top:1.5px solid var(--ink);font-size:10.5px}
 .ws span{font-size:10px;color:var(--muted);text-align:right;padding-right:2px;white-space:nowrap}
 .ws b{font-weight:700;text-align:center;line-height:1.2}
@@ -487,24 +493,17 @@ function tidyHow(root){ root.querySelectorAll('.how').forEach(h=>{ if(h.dataset.
 // 한눈에 칸: 제목이 잘리지 않게 줄 수를 실제로 재서 나눈다 (제목 우선, 남는 줄에 설명)
 let fitT=0; addEventListener('resize',()=>{ clearTimeout(fitT); fitT=setTimeout(()=>{ if(D && planMode==='ov' && cur==='plan') paintPlan(); },200); });
 function fitWeek(root){
-  // 시간은 모든 날짜가 같은 줄에 맞춤: 글씨가 안 들어가는 시간대만 그 시간 줄 전체를 늘린다 (칸을 아래로 밀지 않음)
+  // 한 시간 높이는 모두 같게. 칸은 시각 그대로 두고, 글씨가 넘치는 짧은 칸만 줄여서 보여 줌 (설명 숨김 → 한 줄)
   if(!root) return; const wb=root.querySelector('.wb'); if(!wb||!wb.offsetParent) return;
-  const H0=+wb.dataset.h0, N=Math.ceil(+wb.dataset.h1-H0), hh=Array(N).fill(+wb.dataset.ph);
-  const ws=[...wb.querySelectorAll('.we')], need=ws.map(w=>{ w.style.height='auto'; return Math.ceil(w.scrollHeight)+3; });
-  const Y=t=>{ let y=0, x=t-H0; for(let i=0;i<N&&x>0;i++,x--) y+=Math.min(1,x)*hh[i]; return y; };
-  for(let it=0;it<10;it++){ let ok=true;
-    ws.forEach((w,j)=>{ const a=+w.dataset.a, b=+w.dataset.b, cur=Y(b)-Y(a);
-      if(cur+0.5<need[j]){ ok=false; const k=need[j]/Math.max(cur,1); for(let i=Math.max(0,Math.floor(a-H0));i<Math.min(N,Math.ceil(b-H0));i++) hh[i]=Math.min(hh[i]*k,480); } });
-    if(ok) break; }
-  ws.forEach(w=>{ const y0=Y(+w.dataset.a), y1=Y(+w.dataset.b); w.style.top=(y0+1)+'px'; w.style.height=Math.max(12,y1-y0-2)+'px'; });
-  wb.querySelectorAll('[data-hr]').forEach(e=>e.style.top=Y(+e.dataset.hr)+'px');
-  wb.style.height=(Y(H0+N)+4)+'px';
+  wb.querySelectorAll('.we').forEach(w=>{ w.classList.remove('c1','c2');
+    if(w.scrollHeight>w.clientHeight+1) w.classList.add('c1');
+    if(w.scrollHeight>w.clientHeight+1) w.classList.add('c2'); });
 }
 function paintPlan(){
   $('#v-plan').querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===planMode));
   const pb=$('#planbody');
   if(planMode==='ov'){
-    const PH=40, H0=Math.floor(Math.min(...D.overview.flatMap(o=>o.ev.map(e=>e.a)))), H1=Math.ceil(Math.max(...D.overview.flatMap(o=>o.ev.map(e=>e.b)))), hrs=[]; for(let h=H0;h<H1;h++) hrs.push(h);
+    const PH=78, H0=Math.floor(Math.min(...D.overview.flatMap(o=>o.ev.map(e=>e.a)))), H1=Math.ceil(Math.max(...D.overview.flatMap(o=>o.ev.map(e=>e.b)))), hrs=[]; for(let h=H0;h<H1;h++) hrs.push(h);
     pb.innerHTML=`<div class="card wk sec"><div class="wh"><span></span>${D.overview.map((o,i)=>`<button data-i="${i}"><b>${o.date}</b><span>${esc(D.days[i].dow[0])}</span></button>`).join('')}</div>
       <div class="wb" data-h0="${H0}" data-h1="${H1}" data-ph="${PH}" style="height:${(H1-H0)*PH}px"><div class="wt">${hrs.map(h=>`<span data-hr="${h}" style="top:${(h-H0)*PH}px">${h}</span>`).join('')}</div>
       ${D.overview.map((o,i)=>`<div class="wc" data-i="${i}">${hrs.map(h=>`<i data-hr="${h}" style="top:${(h-H0)*PH}px"></i>`).join('')}${o.ev.map(e=>{ const top=(e.a-H0)*PH, ht=Math.max((e.b-e.a)*PH-2,12), at=`data-i="${i}" data-a="${e.a}" data-b="${e.b}" style="top:${top+1}px;height:${ht}px"`;
