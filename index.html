@@ -152,12 +152,16 @@ ul,ol{list-style:none}
 .we.k4{background:transparent;padding:0 4px;justify-content:center}
 .we.k4 b{display:block}
 .we.k4 b{font-size:10px;color:var(--muted)}
-.we.c1 span:not(.tm){display:none}
-.we.c1{justify-content:center}
-.we.c2{flex-direction:row;align-items:center;gap:3px;padding-top:0;padding-bottom:0}
-.we.c2 b{font-size:10px;line-height:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:0 1 auto;min-width:0}
-.we.c2 .tm{font-size:8.5px;line-height:12px;flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.we.k1.c2 b{flex:none}
+.we.more{padding-right:15px}
+.we .mi{position:absolute;top:2px;right:2px;width:13px;height:13px;border-radius:50%;background:var(--accent);color:#fff;font-size:9.5px;font-weight:800;font-style:normal;line-height:13px;text-align:center;z-index:2}
+.we .mi::before{content:'';position:absolute;inset:-8px}
+#wpop{position:fixed;inset:0;z-index:2000;background:rgba(10,14,20,.45);display:flex;align-items:flex-end;justify-content:center;padding:16px}
+#wpop .card{width:100%;max-width:480px;padding:18px 18px 14px;display:flex;flex-direction:column;gap:6px;margin-bottom:env(safe-area-inset-bottom)}
+#wpop .wd{font-size:13px;color:var(--muted);font-weight:600}
+#wpop b{font-size:18px;font-weight:800}
+#wpop p{font-size:14px;color:var(--ink);line-height:1.5}
+#wpop .btns{display:flex;gap:8px;margin-top:8px}
+#wpop .btn{flex:1;justify-content:center}
 .ws{margin-top:6px;padding-top:6px;border-top:1.5px solid var(--ink);font-size:10.5px}
 .ws span{font-size:10px;color:var(--muted);text-align:right;padding-right:2px;white-space:nowrap}
 .ws b{font-weight:700;text-align:center;line-height:1.2}
@@ -493,11 +497,17 @@ function tidyHow(root){ root.querySelectorAll('.how').forEach(h=>{ if(h.dataset.
 // 한눈에 칸: 제목이 잘리지 않게 줄 수를 실제로 재서 나눈다 (제목 우선, 남는 줄에 설명)
 let fitT=0; addEventListener('resize',()=>{ clearTimeout(fitT); fitT=setTimeout(()=>{ if(D && planMode==='ov' && cur==='plan') paintPlan(); },200); });
 function fitWeek(root){
-  // 한 시간 높이는 모두 같게. 칸은 시각 그대로 두고, 글씨가 넘치는 짧은 칸만 줄여서 보여 줌 (설명 숨김 → 한 줄)
+  // 한 시간 높이는 모두 같게, 글씨 모양은 그대로. 칸에 다 안 들어가면 오른쪽 위 ! 버튼 → 눌러서 전체 보기
   if(!root) return; const wb=root.querySelector('.wb'); if(!wb||!wb.offsetParent) return;
-  wb.querySelectorAll('.we').forEach(w=>{ w.classList.remove('c1','c2');
-    if(w.scrollHeight>w.clientHeight+1) w.classList.add('c1');
-    if(w.scrollHeight>w.clientHeight+1) w.classList.add('c2'); });
+  wb.querySelectorAll('.we').forEach(w=>{ const m=w.querySelector('.mi'); if(m) m.remove(); w.classList.remove('more');
+    if(w.scrollHeight>w.clientHeight+1){ w.classList.add('more'); w.insertAdjacentHTML('beforeend','<i class="mi" aria-label="전체 보기">!</i>'); } });
+}
+function weInfo(w){
+  const hm=f=>{ const m=Math.round(f*60); return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0'); };
+  const d=D.overview[+w.dataset.i], t=[...w.querySelectorAll('b,span')].map(x=>x.innerHTML).filter(Boolean);
+  let p=$('#wpop'); if(!p){ document.body.insertAdjacentHTML('beforeend','<div id="wpop" role="dialog"><div class="card"></div></div>'); p=$('#wpop'); p.addEventListener('click',e=>{ if(e.target===p||e.target.closest('.x')) p.remove(); }); }
+  p.querySelector('.card').innerHTML=`<span class="wd">${esc(d.date)} · ${hm(+w.dataset.a)} – ${hm(+w.dataset.b)}</span><b>${t[0]||''}</b>${t.slice(1).map(x=>`<p>${x}</p>`).join('')}<div class="btns"><button class="btn p" data-go="${w.dataset.i}">그날 일정 보기</button><button class="btn x">닫기</button></div>`;
+  p.querySelector('[data-go]').addEventListener('click',()=>{ p.remove(); dayIdx=+w.dataset.i; planMode='day'; paintPlan(); window.scrollTo(0,0); });
 }
 function paintPlan(){
   $('#v-plan').querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===planMode));
@@ -514,7 +524,7 @@ function paintPlan(){
       <div class="ws"><span>숙소</span>${D.overview.map(o=>`<b>${esc(o.sleep.replace('삿포로 ','').replace('료테이 ',''))}</b>`).join('')}</div></div>
       <div class="lg"><span><i class="a"></i>일정</span><span><i class="b"></i>이동</span><span><i class="m"></i>식사</span><span><i class="c"></i>미정</span><span style="margin-left:auto">칸을 누르면 그날 일정</span></div>`;
     fitWeek(pb);
-    pb.querySelectorAll('[data-i]').forEach(b=>b.addEventListener('click',()=>{ dayIdx=+b.dataset.i; planMode='day'; paintPlan(); window.scrollTo(0,0); }));
+    pb.querySelectorAll('[data-i]').forEach(b=>b.addEventListener('click',e=>{ if(e.target.closest('.mi')){ e.stopPropagation(); weInfo(b); return; } dayIdx=+b.dataset.i; planMode='day'; paintPlan(); window.scrollTo(0,0); }));
     return;
   }
   const d=D.days[dayIdx];
