@@ -149,7 +149,6 @@ ul,ol{list-style:none}
 .we.k2.u{background:var(--card)}
 .tl li.meal{background:var(--meal)}
 .tl li.meal .t,.tl li.meal .c>b{color:var(--meal-ink)}
-.we.sm b{font-size:10px}
 .we.k4{background:transparent;padding:0 4px;justify-content:center}
 .we.k4 b{display:block}
 .we.k4 b{font-size:10px;color:var(--muted)}
@@ -159,16 +158,6 @@ ul,ol{list-style:none}
 .lg{display:flex;gap:12px;align-items:center;font-size:12px;color:var(--muted);margin:10px 4px 0;flex-wrap:wrap}
 .lg i{display:inline-block;width:14px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}
 .lg i.a{background:var(--soft)} .lg i.b{background:var(--accent-soft)} .lg i.m{background:var(--meal)} .lg i.c{border:1px dashed var(--muted)}
-.ov{padding:6px 0}
-.ov h3{display:flex;align-items:baseline;gap:8px;padding:12px 14px 6px;font-size:18px;font-weight:800}
-.ov h3 span{font-size:13px;color:var(--muted);font-weight:600}
-.ov li{display:grid;grid-template-columns:50px 1fr;gap:10px;padding:7px 14px;font-size:14px}
-.ov li .t{font-weight:700;font-variant-numeric:tabular-nums;color:var(--muted)}
-.ov li.k1 b,.ov li.k3 b{color:var(--accent)}
-.ov li.k2 b::after{content:"미정";margin-left:6px;font-size:11px;font-weight:700;color:var(--muted);border:1px dashed var(--muted);border-radius:6px;padding:0 5px;vertical-align:1px}
-.ov li span{display:block;font-size:12px;color:var(--muted)}
-.ov .sl{padding:8px 14px 12px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);margin-top:4px}
-.ov .sl b{color:var(--ink)}
 
 /* ---------- 지도 */
 #v-map{padding:0;position:fixed;inset:0;bottom:calc(var(--tabh) + env(safe-area-inset-bottom))}
@@ -498,32 +487,31 @@ function tidyHow(root){ root.querySelectorAll('.how').forEach(h=>{ if(h.dataset.
 // 한눈에 칸: 제목이 잘리지 않게 줄 수를 실제로 재서 나눈다 (제목 우선, 남는 줄에 설명)
 let fitT=0; addEventListener('resize',()=>{ clearTimeout(fitT); fitT=setTimeout(()=>{ if(D && planMode==='ov' && cur==='plan') paintPlan(); },200); });
 function fitWeek(root){
-  // 글씨가 잘리지 않게: 칸을 내용만큼 키우고, 겹치면 아래 칸을 밀어 내림
+  // 시간은 모든 날짜가 같은 줄에 맞춤: 글씨가 안 들어가는 시간대만 그 시간 줄 전체를 늘린다 (칸을 아래로 밀지 않음)
   if(!root) return; const wb=root.querySelector('.wb'); if(!wb||!wb.offsetParent) return;
-  let bottom=0;
-  wb.querySelectorAll('.wc').forEach(col=>{
-    let prev=-1e9;
-    [...col.querySelectorAll('.we')].sort((x,y)=>parseFloat(x.dataset.t)-parseFloat(y.dataset.t)).forEach(w=>{
-      const t0=parseFloat(w.dataset.t), h0=parseFloat(w.dataset.h);
-      w.style.height='auto'; const need=Math.ceil(w.scrollHeight)+1;
-      const top=Math.max(t0, prev+2), h=Math.max(h0, need);
-      w.style.top=top+'px'; w.style.height=h+'px'; prev=top+h; bottom=Math.max(bottom,prev);
-    });
-  });
-  if(bottom+8>parseFloat(wb.style.height)) wb.style.height=(bottom+8)+'px';
+  const H0=+wb.dataset.h0, N=Math.ceil(+wb.dataset.h1-H0), hh=Array(N).fill(+wb.dataset.ph);
+  const ws=[...wb.querySelectorAll('.we')], need=ws.map(w=>{ w.style.height='auto'; return Math.ceil(w.scrollHeight)+3; });
+  const Y=t=>{ let y=0, x=t-H0; for(let i=0;i<N&&x>0;i++,x--) y+=Math.min(1,x)*hh[i]; return y; };
+  for(let it=0;it<10;it++){ let ok=true;
+    ws.forEach((w,j)=>{ const a=+w.dataset.a, b=+w.dataset.b, cur=Y(b)-Y(a);
+      if(cur+0.5<need[j]){ ok=false; const k=need[j]/Math.max(cur,1); for(let i=Math.max(0,Math.floor(a-H0));i<Math.min(N,Math.ceil(b-H0));i++) hh[i]=Math.min(hh[i]*k,480); } });
+    if(ok) break; }
+  ws.forEach(w=>{ const y0=Y(+w.dataset.a), y1=Y(+w.dataset.b); w.style.top=(y0+1)+'px'; w.style.height=Math.max(12,y1-y0-2)+'px'; });
+  wb.querySelectorAll('[data-hr]').forEach(e=>e.style.top=Y(+e.dataset.hr)+'px');
+  wb.style.height=(Y(H0+N)+4)+'px';
 }
 function paintPlan(){
   $('#v-plan').querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===planMode));
   const pb=$('#planbody');
   if(planMode==='ov'){
-    const PH=56, H0=Math.floor(Math.min(...D.overview.flatMap(o=>o.ev.map(e=>e.a)))), H1=Math.ceil(Math.max(...D.overview.flatMap(o=>o.ev.map(e=>e.b))))+0.25, hrs=[]; for(let h=H0;h<H1;h++) hrs.push(h);
+    const PH=40, H0=Math.floor(Math.min(...D.overview.flatMap(o=>o.ev.map(e=>e.a)))), H1=Math.ceil(Math.max(...D.overview.flatMap(o=>o.ev.map(e=>e.b)))), hrs=[]; for(let h=H0;h<H1;h++) hrs.push(h);
     pb.innerHTML=`<div class="card wk sec"><div class="wh"><span></span>${D.overview.map((o,i)=>`<button data-i="${i}"><b>${o.date}</b><span>${esc(D.days[i].dow[0])}</span></button>`).join('')}</div>
-      <div class="wb" style="height:${(H1-H0)*PH}px"><div class="wt">${hrs.map(h=>`<span style="top:${(h-H0)*PH}px">${h}</span>`).join('')}</div>
-      ${D.overview.map((o,i)=>`<div class="wc" data-i="${i}">${hrs.map(h=>`<i style="top:${(h-H0)*PH}px"></i>`).join('')}${o.ev.map(e=>{ const top=(e.a-H0)*PH, ht=Math.max((e.b-e.a)*PH-3,e.k===1?48:16), arr=e.k===1&&e.sub&&e.sub.includes(' – ')?e.sub.split(' – ')[1]:'';
-        if(e.k===1){ const [ty,rt]=e.title.split(' · '), tm=(e.sub||'').replace(' – ','~'), h2=Math.max(ht,53);
-          return `<button class="we k1" data-i="${i}" data-t="${top+1}" data-h="${h2}" style="top:${top+1}px;height:${h2}px"><b>${esc(ty)}</b>${rt?`<span class="rt">(${esc(rt.replace(' → ',' ~ '))})</span>`:''}${tm?`<span class="tm">${esc(tm)}</span>`:''}</button>`; }
-        const L=Math.max(1,Math.floor((ht-6)/14)), tt=e.title, sub=e.sub?(e.k===3?esc(e.sub).split(' · ').join('<br>'):esc(e.sub).replace(/ · 미정$/,'')):'';
-        return `<button class="we k${e.k}${e.u?' u':''}${L<2?' sm':''}" data-i="${i}" data-t="${top+1}" data-h="${ht}" style="top:${top+1}px;height:${ht}px"><b>${esc(tt)}</b>${sub?`<span>${sub}</span>`:''}</button>`; }).join('')}</div>`).join('')}</div>
+      <div class="wb" data-h0="${H0}" data-h1="${H1}" data-ph="${PH}" style="height:${(H1-H0)*PH}px"><div class="wt">${hrs.map(h=>`<span data-hr="${h}" style="top:${(h-H0)*PH}px">${h}</span>`).join('')}</div>
+      ${D.overview.map((o,i)=>`<div class="wc" data-i="${i}">${hrs.map(h=>`<i data-hr="${h}" style="top:${(h-H0)*PH}px"></i>`).join('')}${o.ev.map(e=>{ const top=(e.a-H0)*PH, ht=Math.max((e.b-e.a)*PH-2,12), at=`data-i="${i}" data-a="${e.a}" data-b="${e.b}" style="top:${top+1}px;height:${ht}px"`;
+        if(e.k===1){ const [ty,rt]=e.title.split(' · '), tm=(e.sub||'').replace(' – ','~');
+          return `<button class="we k1" ${at}><b>${esc(ty)}</b>${rt?`<span class="rt">(${esc(rt.replace(' → ',' ~ '))})</span>`:''}${tm?`<span class="tm">${esc(tm)}</span>`:''}</button>`; }
+        const sub=e.sub?(e.k===3?esc(e.sub).split(' · ').join('<br>'):esc(e.sub).replace(/ · 미정$/,'')):'';
+        return `<button class="we k${e.k}${e.u?' u':''}" ${at}><b>${esc(e.title)}</b>${sub?`<span>${sub}</span>`:''}</button>`; }).join('')}</div>`).join('')}</div>
       <div class="ws"><span>숙소</span>${D.overview.map(o=>`<b>${esc(o.sleep.replace('삿포로 ','').replace('료테이 ',''))}</b>`).join('')}</div></div>
       <div class="lg"><span><i class="a"></i>일정</span><span><i class="b"></i>이동</span><span><i class="m"></i>식사</span><span><i class="c"></i>미정</span><span style="margin-left:auto">칸을 누르면 그날 일정</span></div>`;
     fitWeek(pb);
